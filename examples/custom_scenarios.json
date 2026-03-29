@@ -1,0 +1,46 @@
+[
+  {
+    "case_id": "LC-CUSTOM-01",
+    "description": "Custom scenario – C-band, 10 km backbone link",
+    "parameters": {
+      "frequency_mhz": 4500,
+      "tx_power_dbm": 33,
+      "tx_antenna_gain_dbi": 25,
+      "rx_antenna_gain_dbi": 25,
+      "distance_km": 10.0,
+      "bandwidth_mhz": 20,
+      "modulation": "16-QAM",
+      "tx_cable_loss_db": 1.5,
+      "rx_cable_loss_db": 1.5,
+      "atmospheric_loss_db": 0.5,
+      "rain_fade_margin_db": 8.0,
+      "misc_loss_db": 2.0,
+      "rx_noise_figure_db": 4.5,
+      "rx_noise_temp_k": 290,
+      "fade_margin_db": 10.0
+    },
+    "requirements": [
+      {
+        "name": "Minimum link margin",
+        "metric": "link_margin_db",
+        "operator": ">=",
+        "threshold": 5.0,
+        "unit": "dB"
+      },
+      {
+        "name": "Minimum throughput",
+        "metric": "throughput_mbps",
+        "operator": ">=",
+        "threshold": 50.0,
+        "unit": "Mbps"
+      },
+      {
+        "name": "Availability target",
+        "metric": "availability_percent",
+        "operator": ">=",
+        "threshold": 99.95,
+        "unit": "%"
+      }
+    ]
+  }
+]
