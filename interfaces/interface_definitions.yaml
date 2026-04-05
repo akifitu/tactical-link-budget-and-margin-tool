@@ -1,0 +1,191 @@
+# Interface Definitions (ICD)
+# Tactical Link Budget & Margin Tool
+# Version: 1.0
+
+metadata:
+  document_id: ICD-001
+  project: Tactical Link Budget & Margin Tool
+  version: "1.0"
+  date: "2024-01-15"
+  author: Systems Engineering Lead
+  status: Approved
+
+interfaces:
+
+  - id: IF-001
+    name: Scenario YAML → Scenario Loader
+    type: File / Data
+    producer: Operator / CI Pipeline
+    consumer: src/scenarios.py (ScenarioLoader)
+    description: >
+      YAML file containing all link parameters for a single tactical scenario.
+      The Scenario Loader parses and validates this file before passing
+      a typed ScenarioConfig object to the Link Budget Engine.
+    schema:
+      scenario_name:
+        type: string
+        required: true
+        example: "Mountainous Infantry Link"
+      description:
+        type: string
+        required: false
+        example: "8 km UHF link across ridge terrain"
+      frequency_mhz:
+        type: float
+        unit: MHz
+        range: [30, 100000]
+        required: true
+      distance_km:
+        type: float
+        unit: km
+        range: [0.1, 500]
+        required: true
+      tx_power_dbm:
+        type: float
+        unit: dBm
+        range: [-10, 60]
+        required: true
+      tx_gain_dbi:
+        type: float
+        unit: dBi
+        range: [0, 60]
+        required: true
+      rx_gain_dbi:
+        type: float
+        unit: dBi
+        range: [0, 60]
+        required: true
+      tx_cable_loss_db:
+        type: float
+        unit: dB
+        range: [0, 10]
+        required: false
+        default: 1.0
+      rx_cable_loss_db:
+        type: float
+        unit: dB
+        range: [0, 10]
+        required: false
+        default: 1.0
+      misc_loss_db:
+        type: float
+        unit: dB
+        range: [0, 20]
+        required: false
+        default: 2.0
+      noise_figure_db:
+        type: float
+        unit: dB
+        range: [0, 20]
+        required: true
+      bandwidth_mhz:
+        type: float
+        unit: MHz
+        range: [0.001, 2000]
+        required: true
+      required_snr_db:
+        type: float
+        unit: dB
+        range: [0, 40]
+        required: true
+      required_margin_db:
+        type: float
+        unit: dB
+        range: [0, 30]
+        required: false
+        default: 6.0
+      fade_margin_db:
+        type: float
+        unit: dB
+        range: [0, 30]
+        required: false
+        default: 0.0
+      environment:
+        type: string
+        required: false
+        allowed_values: [urban, rural, mountainous, open_water, desert]
+        default: rural
+
+  - id: IF-002
+    name: Scenario Loader → Link Budget Engine
+    type: In-Process / Python Object
+    producer: src/scenarios.py (ScenarioLoader)
+    consumer: src/link_budget.py (LinkBudgetCalculator)
+    description: >
+      A validated ScenarioConfig dataclass instance is passed to the
+      compute_link_budget() function. All fields are typed and range-checked.
+    data_type: ScenarioConfig (dataclass)
+    key_fields:
+      - frequency_mhz: float
+      - distance_km: float
+      - tx_power_dbm: float
+      - tx_gain_dbi: float
+      - rx_gain_dbi: float
+      - tx_cable_loss_db: float
+      - rx_cable_loss_db: float
+      - misc_loss_db: float
+      - noise_figure_db: float
+      - bandwidth_mhz: float
+      - required_snr_db: float
+      - required_margin_db: float
+      - fade_margin_db: float
+
+  - id: IF-003
+    name: Link Budget Engine → Margin Analyzer
+    type: In-Process / Python Object
+    producer: src/link_budget.py (LinkBudgetCalculator)
+    consumer: src/margin_analyzer.py (MarginAnalyzer)
+    description: >
+      A LinkBudgetResult dataclass containing all computed metrics is passed
+      to the MarginAnalyzer for pass/fail assessment and recommendation
+      generation.
+    data_type: LinkBudgetResult (dataclass)
+    key_fields:
+      - eirp_dbm: float
+      - fspl_db: float
+      - rx_power_dbm: float
+      - noise_floor_dbm: float
+      - snr_db: float
+      - link_margin_db: float
+      - required_margin_db: float
+
+  - id: IF-004
+    name: Margin Analyzer → Report Generator
+    type: In-Process / Python Object
+    producer: src/margin_analyzer.py (MarginAnalyzer)
+    consumer: src/report_generator.py (ReportGenerator)
+    description: >
+      An AnalysisResult dataclass containing the full scenario context,
+      computed metrics, pass/fail verdict, and list of recommendations
+      is passed to the Report Generator.
+    data_type: AnalysisResult (dataclass)
+    key_fields:
+      - scenario: ScenarioConfig
+      - budget: LinkBudgetResult
+      - passed: bool
+      - margin_deficit_db: float
+      - recommendations: list[str]
+
+  - id: IF-005
+    name: Report Generator → HTML File
+    type: File
+    producer: src/report_generator.py (ReportGenerator)
+    consumer: Operator Browser / CI Artifact
+    description: >
+      A self-contained HTML file with embedded CSS and data. No external
+      CDN dependencies. Renders correctly in any modern browser.
+    file_format: HTML 5
+    encoding: UTF-8
+    size_guidance: < 1 MB for up to 10 scenarios
+
+  - id: IF-006
+    name: Report Generator → JSON Summary File
+    type: File
+    producer: src/report_generator.py (ReportGenerator)
+    consumer: Downstream tools / CI Pipeline
+    description: >
+      A JSON file containing structured results for all scenarios run in
+      a session. Intended for machine processing and traceability.
+    file_format: JSON
+    encoding: UTF-8
+    schema_reference: results/link_budget_summary.json

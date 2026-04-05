@@ -1,201 +1,115 @@
 """
-Scenario loader and builder.
+Predefined Tactical Scenarios
+================================
+Provides three canonical tactical link scenarios as ScenarioConfig objects.
+These are the same parameters encoded in configs/scenario_*.yaml but are
+available programmatically for tests and the legacy main.py interface.
 
-Provides helpers to load scenarios from JSON/YAML-like dicts and
-includes a set of built-in tactical comms example scenarios.
+The three scenarios:
+  - Urban     : 2 km, 2.4 GHz, cluttered urban environment
+  - Rural     : 15 km, 900 MHz, open terrain
+  - Mountainous: 8 km, 400 MHz, terrain-shielded with knife-edge diffraction
 """
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
+import os
+import sys
 
-from .link_budget import (
-    LinkCase,
-    LinkParameters,
-    Modulation,
-    Requirement,
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+
+from src.link_budget import ScenarioConfig  # noqa: E402
+
+
+SCENARIO_URBAN = ScenarioConfig(
+    scenario_name="Urban Tactical Backbone",
+    description=(
+        "2 km tactical link in a dense urban environment between a company "
+        "command post and a forward observation post. Rooftop-mounted 12 dBi "
+        "Yagi antennas mitigate building clutter."
+    ),
+    case_id="URBAN-01",
+    environment="urban",
+    frequency_mhz=2400.0,
+    distance_km=2.0,
+    tx_power_dbm=30.0,
+    tx_gain_dbi=12.0,
+    rx_gain_dbi=12.0,
+    tx_cable_loss_db=1.5,
+    rx_cable_loss_db=1.5,
+    misc_loss_db=3.0,
+    noise_figure_db=5.0,
+    noise_temp_k=290.0,
+    bandwidth_mhz=20.0,
+    required_snr_db=13.0,
+    required_margin_db=6.0,
+    fade_margin_db=8.0,
+    design_notes=(
+        "Urban multipath is the primary margin consumer. Consider raising "
+        "antenna height or deploying a midpoint relay if margin is insufficient."
+    ),
 )
 
-MODULATION_MAP = {
-    "BPSK": Modulation.BPSK,
-    "QPSK": Modulation.QPSK,
-    "16-QAM": Modulation.QAM16,
-    "64-QAM": Modulation.QAM64,
-    "256-QAM": Modulation.QAM256,
-}
+SCENARIO_RURAL = ScenarioConfig(
+    scenario_name="Rural Long-Haul Battalion Link",
+    description=(
+        "15 km long-range tactical link across open agricultural terrain "
+        "between a battalion TOC and a forward company position. 900 MHz "
+        "provides extended range with modest antenna gain."
+    ),
+    case_id="RURAL-02",
+    environment="rural",
+    frequency_mhz=900.0,
+    distance_km=15.0,
+    tx_power_dbm=37.0,
+    tx_gain_dbi=10.0,
+    rx_gain_dbi=10.0,
+    tx_cable_loss_db=1.0,
+    rx_cable_loss_db=1.0,
+    misc_loss_db=2.0,
+    noise_figure_db=6.0,
+    noise_temp_k=290.0,
+    bandwidth_mhz=1.25,
+    required_snr_db=10.5,
+    required_margin_db=6.0,
+    fade_margin_db=5.0,
+    design_notes=(
+        "Raising mast height from 9 m to 15 m typically recovers 3-6 dB. "
+        "A directional Yagi adds 3 dBi over a collinear vertical."
+    ),
+)
 
+SCENARIO_MOUNTAINOUS = ScenarioConfig(
+    scenario_name="Mountainous Infantry Platoon Link",
+    description=(
+        "8 km tactical link between two infantry units operating on opposite "
+        "sides of a mountainous ridge. 12 dB knife-edge diffraction loss is "
+        "applied. UHF 400 MHz selected for terrain diffraction advantage."
+    ),
+    case_id="MOUNT-03",
+    environment="mountainous",
+    frequency_mhz=400.0,
+    distance_km=8.0,
+    tx_power_dbm=37.0,
+    tx_gain_dbi=3.0,
+    rx_gain_dbi=3.0,
+    tx_cable_loss_db=0.5,
+    rx_cable_loss_db=0.5,
+    misc_loss_db=12.0,
+    noise_figure_db=7.0,
+    noise_temp_k=290.0,
+    bandwidth_mhz=0.025,
+    required_snr_db=10.5,
+    required_margin_db=6.0,
+    fade_margin_db=6.0,
+    design_notes=(
+        "Positioning antennas on the ridge crest eliminates the 12 dB "
+        "diffraction loss entirely. A ridge-crest relay is the most "
+        "effective mitigation for a failing mountainous link."
+    ),
+)
 
-def load_case_from_dict(data: Dict[str, Any]) -> LinkCase:
-    """Build a LinkCase from a plain dictionary."""
-    params = data["parameters"]
-    mod_str = params.get("modulation", "QPSK")
-    modulation = MODULATION_MAP.get(mod_str, Modulation.QPSK)
-
-    lp = LinkParameters(
-        frequency_mhz=params["frequency_mhz"],
-        tx_power_dbm=params["tx_power_dbm"],
-        tx_antenna_gain_dbi=params["tx_antenna_gain_dbi"],
-        rx_antenna_gain_dbi=params["rx_antenna_gain_dbi"],
-        distance_km=params["distance_km"],
-        bandwidth_mhz=params["bandwidth_mhz"],
-        modulation=modulation,
-        tx_cable_loss_db=params.get("tx_cable_loss_db", 1.0),
-        rx_cable_loss_db=params.get("rx_cable_loss_db", 1.0),
-        atmospheric_loss_db=params.get("atmospheric_loss_db", 0.5),
-        rain_fade_margin_db=params.get("rain_fade_margin_db", 5.0),
-        misc_loss_db=params.get("misc_loss_db", 1.0),
-        rx_noise_figure_db=params.get("rx_noise_figure_db", 5.0),
-        rx_noise_temp_k=params.get("rx_noise_temp_k", 290.0),
-        fade_margin_db=params.get("fade_margin_db", 10.0),
-    )
-
-    reqs = []
-    for r in data.get("requirements", []):
-        reqs.append(Requirement(
-            name=r["name"],
-            metric=r["metric"],
-            operator=r["operator"],
-            threshold=r["threshold"],
-            unit=r.get("unit", ""),
-        ))
-
-    return LinkCase(
-        case_id=data.get("case_id", LinkCase.generate_id()),
-        description=data.get("description", "Unnamed scenario"),
-        parameters=lp,
-        requirements=reqs,
-    )
-
-
-def load_cases_from_list(scenarios: List[Dict[str, Any]]) -> List[LinkCase]:
-    return [load_case_from_dict(s) for s in scenarios]
-
-
-# ---------------------------------------------------------------------------
-# Built-in example scenarios
-# ---------------------------------------------------------------------------
-BUILTIN_SCENARIOS: List[Dict[str, Any]] = [
-    {
-        "case_id": "LC-URBAN-01",
-        "description": "Urban backbone – 5 GHz, 3 km, high-throughput Ethernet bridge",
-        "parameters": {
-            "frequency_mhz": 5800,
-            "tx_power_dbm": 30,
-            "tx_antenna_gain_dbi": 23,
-            "rx_antenna_gain_dbi": 23,
-            "distance_km": 3.0,
-            "bandwidth_mhz": 40,
-            "modulation": "64-QAM",
-            "tx_cable_loss_db": 1.5,
-            "rx_cable_loss_db": 1.5,
-            "atmospheric_loss_db": 0.3,
-            "rain_fade_margin_db": 6.0,
-            "misc_loss_db": 2.0,
-            "rx_noise_figure_db": 4.0,
-            "fade_margin_db": 10.0,
-        },
-        "requirements": [
-            {"name": "Minimum link margin", "metric": "link_margin_db", "operator": ">=", "threshold": 3.0, "unit": "dB"},
-            {"name": "Minimum throughput", "metric": "throughput_mbps", "operator": ">=", "threshold": 200.0, "unit": "Mbps"},
-            {"name": "Minimum availability", "metric": "availability_percent", "operator": ">=", "threshold": 99.99, "unit": "%"},
-        ],
-    },
-    {
-        "case_id": "LC-RURAL-02",
-        "description": "Rural long-haul – 2.4 GHz, 15 km, QPSK for reliability",
-        "parameters": {
-            "frequency_mhz": 2400,
-            "tx_power_dbm": 27,
-            "tx_antenna_gain_dbi": 18,
-            "rx_antenna_gain_dbi": 18,
-            "distance_km": 15.0,
-            "bandwidth_mhz": 20,
-            "modulation": "QPSK",
-            "tx_cable_loss_db": 1.0,
-            "rx_cable_loss_db": 1.0,
-            "atmospheric_loss_db": 0.8,
-            "rain_fade_margin_db": 4.0,
-            "misc_loss_db": 1.5,
-            "rx_noise_figure_db": 5.0,
-            "fade_margin_db": 12.0,
-        },
-        "requirements": [
-            {"name": "Minimum link margin", "metric": "link_margin_db", "operator": ">=", "threshold": 5.0, "unit": "dB"},
-            {"name": "Minimum availability", "metric": "availability_percent", "operator": ">=", "threshold": 99.9, "unit": "%"},
-        ],
-    },
-    {
-        "case_id": "LC-TACT-03",
-        "description": "Tactical manpack – UHF 400 MHz, 8 km, BPSK for max range",
-        "parameters": {
-            "frequency_mhz": 400,
-            "tx_power_dbm": 37,
-            "tx_antenna_gain_dbi": 6,
-            "rx_antenna_gain_dbi": 6,
-            "distance_km": 8.0,
-            "bandwidth_mhz": 1.25,
-            "modulation": "BPSK",
-            "tx_cable_loss_db": 0.5,
-            "rx_cable_loss_db": 0.5,
-            "atmospheric_loss_db": 0.2,
-            "rain_fade_margin_db": 2.0,
-            "misc_loss_db": 1.0,
-            "rx_noise_figure_db": 6.0,
-            "fade_margin_db": 8.0,
-        },
-        "requirements": [
-            {"name": "Minimum link margin", "metric": "link_margin_db", "operator": ">=", "threshold": 10.0, "unit": "dB"},
-            {"name": "Minimum throughput", "metric": "throughput_mbps", "operator": ">=", "threshold": 1.0, "unit": "Mbps"},
-        ],
-    },
-    {
-        "case_id": "LC-MMWAVE-04",
-        "description": "mmWave short-range – 60 GHz, 0.5 km, 256-QAM high capacity",
-        "parameters": {
-            "frequency_mhz": 60000,
-            "tx_power_dbm": 20,
-            "tx_antenna_gain_dbi": 38,
-            "rx_antenna_gain_dbi": 38,
-            "distance_km": 0.5,
-            "bandwidth_mhz": 250,
-            "modulation": "256-QAM",
-            "tx_cable_loss_db": 2.0,
-            "rx_cable_loss_db": 2.0,
-            "atmospheric_loss_db": 8.0,
-            "rain_fade_margin_db": 15.0,
-            "misc_loss_db": 3.0,
-            "rx_noise_figure_db": 7.0,
-            "fade_margin_db": 5.0,
-        },
-        "requirements": [
-            {"name": "Minimum link margin", "metric": "link_margin_db", "operator": ">=", "threshold": 0.0, "unit": "dB"},
-            {"name": "Minimum throughput", "metric": "throughput_mbps", "operator": ">=", "threshold": 1000.0, "unit": "Mbps"},
-            {"name": "Minimum availability", "metric": "availability_percent", "operator": ">=", "threshold": 99.0, "unit": "%"},
-        ],
-    },
-    {
-        "case_id": "LC-MESH-05",
-        "description": "Mesh node relay – 900 MHz, 5 km, 16-QAM balanced",
-        "parameters": {
-            "frequency_mhz": 900,
-            "tx_power_dbm": 30,
-            "tx_antenna_gain_dbi": 10,
-            "rx_antenna_gain_dbi": 10,
-            "distance_km": 5.0,
-            "bandwidth_mhz": 10,
-            "modulation": "16-QAM",
-            "tx_cable_loss_db": 0.8,
-            "rx_cable_loss_db": 0.8,
-            "atmospheric_loss_db": 0.3,
-            "rain_fade_margin_db": 3.0,
-            "misc_loss_db": 1.0,
-            "rx_noise_figure_db": 5.0,
-            "fade_margin_db": 10.0,
-        },
-        "requirements": [
-            {"name": "Minimum link margin", "metric": "link_margin_db", "operator": ">=", "threshold": 5.0, "unit": "dB"},
-            {"name": "Minimum throughput", "metric": "throughput_mbps", "operator": ">=", "threshold": 30.0, "unit": "Mbps"},
-            {"name": "Minimum availability", "metric": "availability_percent", "operator": ">=", "threshold": 99.9, "unit": "%"},
-        ],
-    },
-]
+# Ordered list of all built-in scenarios
+ALL_SCENARIOS = [SCENARIO_URBAN, SCENARIO_RURAL, SCENARIO_MOUNTAINOUS]

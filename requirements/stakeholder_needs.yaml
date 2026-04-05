@@ -1,0 +1,98 @@
+# Stakeholder Needs
+# Tactical Link Budget & Margin Tool
+# Version: 1.0
+# Classification: UNCLASSIFIED // FOR OFFICIAL USE ONLY
+
+metadata:
+  document_id: SNS-001
+  project: Tactical Link Budget & Margin Tool
+  version: "1.0"
+  date: "2024-01-15"
+  author: Systems Engineering Lead
+  status: Approved
+
+stakeholder_needs:
+
+  - id: SN-001
+    title: Link Feasibility Assessment
+    text: >
+      The radio operator shall be able to determine, before deployment,
+      whether a proposed tactical radio link between two units is feasible
+      given the operational environment, equipment, and required data rate.
+    rationale: >
+      Operators cannot afford to discover a link fails after units are
+      already in position. Pre-mission link analysis prevents mission failure
+      due to communications outage.
+    source: Infantry Battalion S6 (Communications Officer)
+    priority: Critical
+    verification_method: Analysis
+    verification_criteria: Tool must produce a clear PASS/FAIL verdict for every scenario.
+
+  - id: SN-002
+    title: Margin Quantification
+    text: >
+      The system shall quantify the available link margin in dB so that
+      operators understand how much reserve exists against environmental
+      degradation, interference, and equipment aging.
+    rationale: >
+      A binary pass/fail is insufficient for mission planning. Operators
+      need to know how close to the margin boundary they are operating
+      in order to apply appropriate risk mitigation.
+    source: Communications Warrant Officer
+    priority: Critical
+    verification_method: Demonstration
+    verification_criteria: >
+      Margin value must be displayed for every scenario alongside the
+      6 dB field-operations pass threshold.
+
+  - id: SN-003
+    title: Multi-Scenario Comparison
+    text: >
+      The system shall support analysis of multiple terrain environments
+      (urban, rural, mountainous) in a single planning session so that
+      operators can compare link performance across different mission areas.
+    rationale: >
+      Tactical units frequently operate across varying terrain within
+      a single operation. A tool that handles only one scenario at a time
+      forces repeated manual recalculation and increases planning time.
+    source: Brigade Communications Platoon
+    priority: High
+    verification_method: Demonstration
+    verification_criteria: >
+      All three standard scenarios (urban, rural, mountainous) must execute
+      in a single run and their results must be comparable side-by-side.
+
+  - id: SN-004
+    title: Design Recommendations
+    text: >
+      When a link fails the margin threshold, the system shall provide
+      actionable recommendations (e.g., increase antenna gain, reduce
+      distance, use lower frequency) to guide operators toward a feasible
+      design.
+    rationale: >
+      Operators are not RF engineers. The tool must bridge the gap between
+      a FAIL verdict and a corrective action, reducing dependence on
+      specialist support during time-critical planning.
+    source: Regimental S6
+    priority: High
+    verification_method: Inspection
+    verification_criteria: >
+      At least two specific design recommendations must be generated for
+      any scenario where link margin is below the 6 dB threshold.
+
+  - id: SN-005
+    title: Portable and Deployable Tool
+    text: >
+      The analysis tool shall run on a standard military-issue laptop
+      without internet access, using only pre-installed or easily
+      installable software, and shall complete analysis within 10 seconds.
+    rationale: >
+      Forward operating environments typically lack internet connectivity.
+      The tool must function in a disconnected, degraded, and intermittent
+      (DDI) environment, which precludes cloud-based solutions.
+    source: Brigade G6 / CIO
+    priority: High
+    verification_method: Test
+    verification_criteria: >
+      Tool must run successfully with only Python 3.10+ and PyYAML + Jinja2
+      installed. Full scenario suite must complete in under 10 seconds.

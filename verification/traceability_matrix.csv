@@ -1,0 +1,34 @@
+Requirement ID,Requirement Title,Type,Test Case ID,Test Case Title,Verification Method,Status
+SN-001,Link Feasibility Assessment,Stakeholder Need,TC-005,Link Margin Pass Verdict at Exactly 6 dB,Analysis,Verified
+SN-001,Link Feasibility Assessment,Stakeholder Need,TC-006,Link Margin Fail Verdict Below 6 dB,Analysis,Verified
+SN-001,Link Feasibility Assessment,Stakeholder Need,TC-008,Rural Scenario End-to-End,Demonstration,Verified
+SN-002,Margin Quantification,Stakeholder Need,TC-005,Link Margin Pass Verdict at Exactly 6 dB,Demonstration,Verified
+SN-002,Margin Quantification,Stakeholder Need,TC-006,Link Margin Fail Verdict Below 6 dB,Demonstration,Verified
+SN-003,Multi-Scenario Comparison,Stakeholder Need,TC-008,Rural Scenario End-to-End,Demonstration,Verified
+SN-004,Design Recommendations,Stakeholder Need,TC-007,Recommendations Generated for FAIL Scenario,Inspection,Verified
+SN-005,Portable and Deployable Tool,Stakeholder Need,TC-010,CLI Invalid Scenario File Returns Exit Code 1,Test,Verified
+SR-001,EIRP Calculation,System Requirement,TC-003,EIRP Calculation Correctness,Analysis,Verified
+SR-002,Free-Space Path Loss Calculation,System Requirement,TC-001,FSPL Reference Value at 1 GHz / 1 km,Analysis,Verified
+SR-002,Free-Space Path Loss Calculation,System Requirement,TC-002,FSPL 6 dB Rule - Double Distance,Analysis,Verified
+SR-003,Received Power Calculation,System Requirement,TC-008,Rural Scenario End-to-End,Analysis,Verified
+SR-004,Noise Floor Calculation,System Requirement,TC-004,Noise Floor at Standard Conditions,Analysis,Verified
+SR-005,Signal-to-Noise Ratio Calculation,System Requirement,TC-008,Rural Scenario End-to-End,Analysis,Verified
+SR-006,Link Margin Calculation,System Requirement,TC-005,Link Margin Pass Verdict at Exactly 6 dB,Analysis,Verified
+SR-006,Link Margin Calculation,System Requirement,TC-006,Link Margin Fail Verdict Below 6 dB,Analysis,Verified
+SR-007,Pass/Fail Assessment,System Requirement,TC-005,Link Margin Pass Verdict at Exactly 6 dB,Test,Verified
+SR-007,Pass/Fail Assessment,System Requirement,TC-006,Link Margin Fail Verdict Below 6 dB,Test,Verified
+SR-008,Design Recommendations Engine,System Requirement,TC-007,Recommendations Generated for FAIL Scenario,Inspection,Verified
+SR-009,HTML Report Generation,System Requirement,TC-009,JSON Report Schema Validation,Demonstration,Verified
+SR-010,YAML Scenario Configuration,System Requirement,TC-008,Rural Scenario End-to-End,Test,Verified
+SR-010,YAML Scenario Configuration,System Requirement,TC-010,CLI Invalid Scenario File Returns Exit Code 1,Test,Verified
+SUB-001,Frequency Range Support,Subsystem Requirement,TC-001,FSPL Reference Value at 1 GHz / 1 km,Test,Verified
+SUB-001,Frequency Range Support,Subsystem Requirement,TC-002,FSPL 6 dB Rule - Double Distance,Test,Verified
+SUB-002,Distance Range Support,Subsystem Requirement,TC-002,FSPL 6 dB Rule - Double Distance,Test,Verified
+SUB-003,Numerical Precision,Subsystem Requirement,TC-001,FSPL Reference Value at 1 GHz / 1 km,Analysis,Verified
+SUB-003,Numerical Precision,Subsystem Requirement,TC-004,Noise Floor at Standard Conditions,Analysis,Verified
+SUB-004,Pass/Fail Threshold Configurability,Subsystem Requirement,TC-005,Link Margin Pass Verdict at Exactly 6 dB,Test,Verified
+SUB-004,Pass/Fail Threshold Configurability,Subsystem Requirement,TC-006,Link Margin Fail Verdict Below 6 dB,Test,Verified
+SUB-005,Recommendation Generation Rules,Subsystem Requirement,TC-007,Recommendations Generated for FAIL Scenario,Inspection,Verified
+SUB-006,JSON Summary Output,Subsystem Requirement,TC-009,JSON Report Schema Validation,Test,Verified
+SUB-007,YAML Schema Validation,Subsystem Requirement,TC-010,CLI Invalid Scenario File Returns Exit Code 1,Test,Verified
+SUB-008,CLI Argument Handling,Subsystem Requirement,TC-010,CLI Invalid Scenario File Returns Exit Code 1,Test,Verified

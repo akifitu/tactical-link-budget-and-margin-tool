@@ -1,0 +1,49 @@
+# Tactical Link Budget Scenario: Urban
+# Environment: Dense urban, 2 km short-haul backbone between command post
+#              and forward observation post. High building clutter, significant
+#              multipath. Elevated antennas assumed on rooftops.
+# Frequency:   2.4 GHz ISM / tactical wideband
+# Use case:    Company-level command net, video ATAK feeds
+
+scenario_name: "Urban Tactical Backbone"
+description: >
+  2 km tactical link in a dense urban environment between a company command
+  post and a forward observation post. Rooftop-mounted directional antennas
+  are used to mitigate building clutter. The 2.4 GHz band provides a balance
+  between antenna size (manportable 12 dBi Yagi) and propagation through
+  light building obstruction.
+
+environment: urban
+case_id: "URBAN-01"
+
+# ── RF Parameters ──────────────────────────────────────────────────────────
+frequency_mhz: 2400.0         # 2.4 GHz ISM / tactical wideband
+distance_km: 2.0              # Line-of-sight through urban canyon
+
+# ── Transmitter ────────────────────────────────────────────────────────────
+tx_power_dbm: 30.0            # 1 W tactical radio (Motorola APX / Harris AN/PRC-117)
+tx_gain_dbi: 12.0             # 12 dBi Yagi, rooftop mounted
+tx_cable_loss_db: 1.5         # 5 m LMR-400 feedline + connectors
+
+# ── Receiver ───────────────────────────────────────────────────────────────
+rx_gain_dbi: 12.0             # 12 dBi Yagi, co-polarised
+rx_cable_loss_db: 1.5         # 5 m LMR-400 feedline + connectors
+noise_figure_db: 5.0          # Typical wideband tactical receiver
+noise_temp_k: 290.0           # Standard reference temperature
+
+# ── Channel ────────────────────────────────────────────────────────────────
+bandwidth_mhz: 20.0           # 20 MHz channel (802.11n-compatible waveform)
+misc_loss_db: 3.0             # Building clutter penetration + polarisation mismatch
+
+# ── Link Margin Requirements ────────────────────────────────────────────────
+required_snr_db: 13.0         # QPSK at BER 1e-6 (voice + low-rate data)
+required_margin_db: 6.0       # Field operations minimum margin (SR-007)
+fade_margin_db: 8.0           # Urban multipath fade depth (Rayleigh, 90th percentile)
+
+# ── Design Notes ────────────────────────────────────────────────────────────
+design_notes: >
+  Urban multipath is the primary margin consumer. Directional antennas provide
+  spatial filtering to reduce multipath severity. If margin is insufficient,
+  consider: (1) raising antenna height to clear building obstruction, (2)
+  switching to 5 GHz to improve antenna directivity at the same physical size,
+  or (3) deploying a relay node at the midpoint.

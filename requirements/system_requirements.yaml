@@ -1,0 +1,204 @@
+# System Requirements
+# Tactical Link Budget & Margin Tool
+# Version: 1.0
+# Derived from: Stakeholder Needs SNS-001
+
+metadata:
+  document_id: SRS-001
+  project: Tactical Link Budget & Margin Tool
+  version: "1.0"
+  date: "2024-01-15"
+  author: Systems Engineering Lead
+  status: Approved
+
+system_requirements:
+
+  - id: SR-001
+    title: EIRP Calculation
+    text: >
+      The system shall calculate Effective Isotropic Radiated Power (EIRP)
+      as: EIRP = P_tx + G_tx - L_cable_tx, where P_tx is transmitter output
+      power in dBm, G_tx is transmitter antenna gain in dBi, and L_cable_tx
+      is transmitter cable and connector loss in dB.
+    rationale: >
+      EIRP is the fundamental transmitter figure of merit and is required
+      as an input to the received power calculation.
+    parent_requirements: [SN-001, SN-002]
+    verification_method: Analysis
+    verification_criteria: >
+      Computed EIRP must match the reference calculation within ±0.01 dB
+      for all test cases in the verification test suite.
+    inputs:
+      - P_tx: Transmitter power (dBm)
+      - G_tx: Tx antenna gain (dBi)
+      - L_cable_tx: Tx cable loss (dB)
+    output: EIRP (dBm)
+
+  - id: SR-002
+    title: Free-Space Path Loss Calculation
+    text: >
+      The system shall calculate Free-Space Path Loss (FSPL) using the
+      formula: FSPL = 20·log10(d_km) + 20·log10(f_MHz) + 32.44,
+      where d_km is link distance in km and f_MHz is carrier frequency in MHz.
+    rationale: >
+      FSPL is the dominant propagation loss mechanism for line-of-sight
+      tactical links and must be computed accurately across the supported
+      frequency range (30 MHz to 100 GHz).
+    parent_requirements: [SN-001]
+    verification_method: Analysis
+    verification_criteria: >
+      FSPL at 1 GHz / 1 km must equal 92.44 dB ± 0.01 dB.
+      Doubling distance must increase FSPL by 6.02 dB ± 0.05 dB.
+      Doubling frequency must increase FSPL by 6.02 dB ± 0.05 dB.
+    inputs:
+      - d_km: Link distance (km), range 0.1–500 km
+      - f_MHz: Carrier frequency (MHz), range 30–100,000 MHz
+    output: FSPL (dB)
+
+  - id: SR-003
+    title: Received Power Calculation
+    text: >
+      The system shall calculate received power as:
+      Rx_power = EIRP + G_rx - FSPL - L_cable_rx - L_misc,
+      where G_rx is receiver antenna gain (dBi), L_cable_rx is receiver
+      cable loss (dB), and L_misc is miscellaneous system losses (dB).
+    rationale: >
+      Received power is required to determine the link SNR and margin.
+    parent_requirements: [SN-001, SR-001, SR-002]
+    verification_method: Analysis
+    verification_criteria: >
+      Computed Rx power must satisfy the Friis transmission equation
+      within ±0.01 dB for all test vector inputs.
+    inputs:
+      - EIRP: From SR-001
+      - G_rx: Rx antenna gain (dBi)
+      - FSPL: From SR-002
+      - L_cable_rx: Rx cable loss (dB)
+      - L_misc: Miscellaneous losses (dB)
+    output: Rx_power (dBm)
+
+  - id: SR-004
+    title: Noise Floor Calculation
+    text: >
+      The system shall calculate receiver noise floor as:
+      N_floor = k + T + B + NF (all in dB/dBm scale),
+      where k = −228.6 dBW/K/Hz (Boltzmann constant), T is system noise
+      temperature (K), B is channel bandwidth (Hz), and NF is receiver
+      noise figure (dB).
+    rationale: >
+      The noise floor sets the minimum detectable signal level and is
+      fundamental to SNR and margin calculations.
+    parent_requirements: [SN-001, SN-002]
+    verification_method: Analysis
+    verification_criteria: >
+      Noise floor for T=290 K, B=1 MHz, NF=0 dB must equal −114 dBm ± 0.1 dBm.
+    inputs:
+      - T: System noise temperature (K), default 290 K
+      - B: Channel bandwidth (MHz)
+      - NF: Receiver noise figure (dB)
+    output: Noise_floor (dBm)
+
+  - id: SR-005
+    title: Signal-to-Noise Ratio Calculation
+    text: >
+      The system shall calculate SNR as: SNR = Rx_power − Noise_floor,
+      both expressed in dBm.
+    rationale: >
+      SNR is the direct measure of link quality and is required to compute
+      link margin against the required SNR threshold.
+    parent_requirements: [SR-003, SR-004]
+    verification_method: Analysis
+    verification_criteria: >
+      SNR must equal Rx_power minus Noise_floor within ±0.01 dB.
+    output: SNR (dB)
+
+  - id: SR-006
+    title: Link Margin Calculation
+    text: >
+      The system shall calculate link margin as:
+      Margin = SNR − SNR_required − Fade_margin,
+      where SNR_required is the minimum SNR for the required modulation
+      and BER, and Fade_margin is an additional engineering margin applied
+      to account for multipath and atmospheric variability.
+    rationale: >
+      Link margin is the primary figure of merit for pass/fail assessment.
+      It captures both the signal quality and the required reserve.
+    parent_requirements: [SR-005, SN-002]
+    verification_method: Analysis
+    verification_criteria: >
+      Margin must be monotonically increasing with Rx power and monotonically
+      decreasing with distance for constant all other parameters.
+    output: Link_margin (dB)
+
+  - id: SR-007
+    title: Pass/Fail Assessment
+    text: >
+      The system shall evaluate whether a link passes field-operations
+      criteria by verifying that Link_margin >= 6 dB. The system shall
+      display a clear PASS or FAIL verdict for each scenario.
+    rationale: >
+      The 6 dB threshold represents the minimum margin judged necessary
+      to maintain link availability in field conditions by the operational
+      requirement from SN-001.
+    parent_requirements: [SN-001, SN-002, SR-006]
+    verification_method: Test
+    verification_criteria: >
+      A scenario with Margin = 6.0 dB must receive PASS verdict.
+      A scenario with Margin = 5.9 dB must receive FAIL verdict.
+    pass_threshold_db: 6.0
+
+  - id: SR-008
+    title: Design Recommendations Engine
+    text: >
+      The system shall generate at least two specific, actionable design
+      recommendations for every scenario that fails the pass/fail assessment
+      defined in SR-007. Recommendations shall include at least one from
+      each category: (a) reduce path loss (e.g., decrease distance, raise
+      antenna height) and (b) improve link budget (e.g., increase antenna
+      gain, increase power).
+    rationale: >
+      Per SN-004, operators require actionable guidance when a link fails.
+      Generic recommendations are insufficient; the tool must provide
+      specific, quantified suggestions tied to the computed margin deficit.
+    parent_requirements: [SN-004, SR-007]
+    verification_method: Inspection
+    verification_criteria: >
+      Each FAIL scenario must include >= 2 recommendations in the report.
+      Each recommendation must include a specific parameter and direction
+      of change (e.g., "Increase Tx antenna gain by +3 dBi").
+
+  - id: SR-009
+    title: HTML Report Generation
+    text: >
+      The system shall generate an HTML report containing: (a) a link budget
+      parameter table, (b) a margin visualization with pass/fail threshold,
+      (c) a multi-scenario comparison table, and (d) design recommendations
+      for any failing scenarios. The report shall be self-contained (no
+      external CDN dependencies) and render correctly in a standard browser.
+    rationale: >
+      Per SN-003, operators need to compare scenarios side-by-side.
+      An HTML format is accessible on any laptop without specialist software
+      and can be archived and shared as a single file.
+    parent_requirements: [SN-003, SN-004, SN-005]
+    verification_method: Demonstration
+    verification_criteria: >
+      Generated HTML must be valid and render without errors in Chromium-based
+      browsers. All four required sections must be present.
+
+  - id: SR-010
+    title: YAML Scenario Configuration
+    text: >
+      The system shall load scenario parameters from YAML configuration
+      files with the CLI invocation:
+      python src/link_budget.py --scenario <path/to/scenario.yaml>
+      All link parameters (frequency, distance, power, gains, losses,
+      noise figure, bandwidth, required SNR) shall be configurable via YAML.
+    rationale: >
+      Per SN-005, the tool must be easily adaptable to new scenarios without
+      modifying source code. YAML provides a human-readable, version-controlled
+      configuration format suitable for operational use.
+    parent_requirements: [SN-005]
+    verification_method: Test
+    verification_criteria: >
+      Running the CLI with each of the three provided scenario YAML files
+      must produce correct results matching hand-calculated reference values.

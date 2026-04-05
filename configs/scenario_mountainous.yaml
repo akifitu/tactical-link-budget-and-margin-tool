@@ -1,0 +1,60 @@
+# Tactical Link Budget Scenario: Mountainous
+# Environment: Mountainous ridge terrain, 8 km link with significant knife-edge
+#              diffraction loss from intervening ridge. This is the primary
+#              mission scenario described in docs/mission_scenario.md.
+# Frequency:   400 MHz UHF for terrain diffraction advantage
+# Use case:    Infantry platoon-to-company net, voice + position reports
+
+scenario_name: "Mountainous Infantry Platoon Link"
+description: >
+  8 km tactical link between two infantry units operating on opposite sides
+  of a mountainous ridge. The intervening terrain causes significant knife-edge
+  diffraction loss estimated at 12 dB. UHF 400 MHz is selected because lower
+  frequencies diffract more effectively around terrain obstacles compared to
+  VHF or higher bands. Manpack whip antennas with modest gain are assumed.
+  This is the primary planning scenario: a radio operator must establish
+  reliable voice comms before unit movement across the ridge.
+
+environment: mountainous
+case_id: "MOUNT-03"
+
+# ── RF Parameters ──────────────────────────────────────────────────────────
+frequency_mhz: 400.0          # UHF 400 MHz (optimum for terrain diffraction)
+distance_km: 8.0              # Over-ridge distance (not straight-line)
+
+# ── Transmitter ────────────────────────────────────────────────────────────
+tx_power_dbm: 37.0            # 5 W manpack radio (Harris AN/PRC-152A)
+tx_gain_dbi: 3.0              # 3 dBi manpack whip (terrain limits antenna pointing)
+tx_cable_loss_db: 0.5         # Short coax pigtail to radio
+
+# ── Receiver ───────────────────────────────────────────────────────────────
+rx_gain_dbi: 3.0              # 3 dBi manpack whip
+rx_cable_loss_db: 0.5         # Short coax pigtail
+noise_figure_db: 7.0          # Slightly elevated NF — field radio in cold conditions
+noise_temp_k: 290.0
+
+# ── Channel ────────────────────────────────────────────────────────────────
+bandwidth_mhz: 0.025          # 25 kHz narrowband voice channel (legacy SINCGARS)
+misc_loss_db: 12.0            # Terrain shielding: knife-edge diffraction over ridge
+                              # (12 dB is a realistic estimate for a 400 m ridge
+                              # at 4 km from each terminal at 400 MHz)
+
+# ── Link Margin Requirements ────────────────────────────────────────────────
+required_snr_db: 10.5         # BPSK voice at BER 1e-6
+required_margin_db: 6.0       # Field operations minimum (SR-007)
+fade_margin_db: 6.0           # Mountain environment: unpredictable terrain bounce,
+                              # atmospheric layers, and operator positioning variability
+
+# ── Design Notes ────────────────────────────────────────────────────────────
+design_notes: >
+  This is the hardest of the three scenarios. The 12 dB knife-edge loss from
+  the ridge is the dominant impairment. Key mitigation options:
+  (1) POSITION: Move antenna to ridge crest to eliminate diffraction loss
+      entirely — this is the highest-impact single action.
+  (2) ANTENNA: Replace 3 dBi whip with 6 dBi directional Yagi on a 3 m mast.
+      Adds 3 dBi gain and clears ground clutter.
+  (3) POWER: Increase to 10 W (40 dBm) if allowed by EMCON policy — adds 3 dB.
+  (4) RELAY: Deploy a relay on the ridge crest to split the path into two
+      sub-horizon links (8 km → 2×4 km), eliminating terrain loss entirely.
+  (5) FREQUENCY: Consider HF (3-30 MHz) sky-wave propagation as a backup
+      circuit for the trans-ridge leg.

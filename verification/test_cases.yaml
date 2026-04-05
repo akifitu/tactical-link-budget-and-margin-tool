@@ -1,0 +1,209 @@
+# Formal Verification Test Cases
+# Tactical Link Budget & Margin Tool
+# Version: 1.0
+
+metadata:
+  document_id: VTC-001
+  project: Tactical Link Budget & Margin Tool
+  version: "1.0"
+  date: "2024-01-15"
+  author: Systems Engineering Lead
+  status: Approved
+
+test_cases:
+
+  - id: TC-001
+    title: FSPL Reference Value at 1 GHz / 1 km
+    traces_to: [SR-002, SUB-001]
+    description: >
+      Verify FSPL calculation produces the well-known reference value of
+      92.44 dB at exactly 1 GHz and 1 km path length.
+    preconditions:
+      - Python environment with src/link_budget.py importable
+    inputs:
+      frequency_mhz: 1000.0
+      distance_km: 1.0
+    expected_output:
+      fspl_db: 92.44
+      tolerance_db: 0.01
+    procedure: >
+      1. Import compute_fspl from src/link_budget
+      2. Call compute_fspl(frequency_mhz=1000, distance_km=1.0)
+      3. Assert result is within 92.44 ± 0.01 dB
+    pass_criteria: Computed FSPL = 92.44 ± 0.01 dB
+    verification_method: Automated unit test
+
+  - id: TC-002
+    title: FSPL 6 dB Rule - Double Distance
+    traces_to: [SR-002]
+    description: >
+      Verify that doubling the link distance increases FSPL by exactly
+      6.02 dB (the inverse-square law characteristic).
+    inputs:
+      frequency_mhz: 5800.0
+      distance_1_km: 1.0
+      distance_2_km: 2.0
+    expected_output:
+      delta_fspl_db: 6.02
+      tolerance_db: 0.05
+    procedure: >
+      1. Compute FSPL at d=1 km, f=5800 MHz
+      2. Compute FSPL at d=2 km, f=5800 MHz
+      3. Assert difference = 6.02 ± 0.05 dB
+    pass_criteria: Delta FSPL = 6.02 ± 0.05 dB
+    verification_method: Automated unit test
+
+  - id: TC-003
+    title: EIRP Calculation Correctness
+    traces_to: [SR-001]
+    description: >
+      Verify EIRP is computed correctly as P_tx + G_tx - L_cable.
+    inputs:
+      tx_power_dbm: 30.0
+      tx_gain_dbi: 15.0
+      tx_cable_loss_db: 2.0
+    expected_output:
+      eirp_dbm: 43.0
+      tolerance_db: 0.01
+    procedure: >
+      1. Set up ScenarioConfig with above values
+      2. Run compute_link_budget
+      3. Assert result.eirp_dbm = 43.0 ± 0.01 dB
+    pass_criteria: EIRP = P_tx + G_tx - L_cable = 43.0 dBm
+    verification_method: Automated unit test
+
+  - id: TC-004
+    title: Noise Floor at Standard Conditions
+    traces_to: [SR-004]
+    description: >
+      Verify noise floor at T=290K, B=1 MHz, NF=0 dB equals −114 dBm.
+      This is the classic thermal noise reference value kTB.
+    inputs:
+      noise_temp_k: 290.0
+      bandwidth_mhz: 1.0
+      noise_figure_db: 0.0
+    expected_output:
+      noise_floor_dbm: -114.0
+      tolerance_dbm: 0.1
+    procedure: >
+      1. Compute noise floor with T=290K, B=1MHz, NF=0
+      2. Assert result = -114.0 ± 0.1 dBm
+    pass_criteria: Noise floor = -114.0 ± 0.1 dBm
+    verification_method: Automated unit test
+
+  - id: TC-005
+    title: Link Margin Pass Verdict at Exactly 6 dB
+    traces_to: [SR-007, SUB-004]
+    description: >
+      Verify that a link with exactly 6.0 dB margin receives a PASS verdict.
+      This tests the boundary condition of the pass threshold.
+    inputs:
+      link_margin_db: 6.0
+      required_margin_db: 6.0
+    expected_output:
+      verdict: PASS
+    procedure: >
+      1. Configure MarginAnalyzer with required_margin_db = 6.0
+      2. Provide a result with link_margin_db = 6.0
+      3. Assert analyze() returns verdict = PASS
+    pass_criteria: Verdict = PASS when margin == threshold
+    verification_method: Automated unit test
+
+  - id: TC-006
+    title: Link Margin Fail Verdict Below 6 dB
+    traces_to: [SR-007, SUB-004]
+    description: >
+      Verify that a link with 5.9 dB margin receives a FAIL verdict.
+      This tests the boundary condition just below the pass threshold.
+    inputs:
+      link_margin_db: 5.9
+      required_margin_db: 6.0
+    expected_output:
+      verdict: FAIL
+    procedure: >
+      1. Configure MarginAnalyzer with required_margin_db = 6.0
+      2. Provide a result with link_margin_db = 5.9
+      3. Assert analyze() returns verdict = FAIL
+    pass_criteria: Verdict = FAIL when margin < threshold
+    verification_method: Automated unit test
+
+  - id: TC-007
+    title: Recommendations Generated for FAIL Scenario
+    traces_to: [SR-008, SUB-005]
+    description: >
+      Verify that at least 2 design recommendations are generated for
+      a scenario that fails the margin threshold.
+    inputs:
+      link_margin_db: 2.0
+      required_margin_db: 6.0
+      margin_deficit_db: 4.0
+    expected_output:
+      min_recommendations: 2
+    procedure: >
+      1. Create a FAIL scenario (margin = 2.0, threshold = 6.0)
+      2. Run MarginAnalyzer.analyze()
+      3. Assert len(result.recommendations) >= 2
+    pass_criteria: At least 2 recommendations present for FAIL scenario
+    verification_method: Automated unit test
+
+  - id: TC-008
+    title: Rural Scenario End-to-End
+    traces_to: [SR-001, SR-002, SR-003, SR-004, SR-005, SR-006, SR-007, SR-010]
+    description: >
+      End-to-end integration test: load scenario_rural.yaml, run the full
+      calculation pipeline, and verify the output is within expected bounds.
+    inputs:
+      scenario_file: configs/scenario_rural.yaml
+    expected_output:
+      eirp_dbm_min: 35.0
+      link_margin_positive: true
+      verdict: PASS
+    procedure: >
+      1. Load configs/scenario_rural.yaml via ScenarioLoader
+      2. Run full pipeline: compute_link_budget → analyze → generate_report
+      3. Assert eirp > 35 dBm, margin > 0, verdict = PASS
+    pass_criteria: Rural scenario runs without error and produces PASS verdict
+    verification_method: Automated integration test
+
+  - id: TC-009
+    title: JSON Report Schema Validation
+    traces_to: [SUB-006]
+    description: >
+      Verify that the generated JSON summary contains all required fields
+      for each scenario entry.
+    required_fields:
+      - scenario_name
+      - frequency_mhz
+      - distance_km
+      - eirp_dbm
+      - fspl_db
+      - rx_power_dbm
+      - noise_floor_dbm
+      - snr_db
+      - link_margin_db
+      - passed
+      - recommendations
+    procedure: >
+      1. Run link_budget.py --all
+      2. Load generated link_budget_summary.json
+      3. Assert all required fields present for each scenario entry
+    pass_criteria: All required fields present and correctly typed
+    verification_method: Automated unit test
+
+  - id: TC-010
+    title: CLI Invalid Scenario File Returns Exit Code 1
+    traces_to: [SUB-007, SUB-008]
+    description: >
+      Verify that the CLI exits with code 1 and a descriptive error message
+      when a non-existent scenario file is specified.
+    inputs:
+      cli_args: "--scenario nonexistent_file.yaml"
+    expected_output:
+      exit_code: 1
+      stderr_contains: "not found"
+    procedure: >
+      1. Run: python src/link_budget.py --scenario nonexistent_file.yaml
+      2. Assert exit code = 1
+      3. Assert stderr contains "not found" or "does not exist"
+    pass_criteria: Exit code 1 with descriptive error message
+    verification_method: Automated integration test

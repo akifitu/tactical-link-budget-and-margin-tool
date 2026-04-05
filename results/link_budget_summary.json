@@ -1,0 +1,20 @@
+[
+  {
+    "scenario_name": "Rural Long-Haul Battalion Link",
+    "case_id": "RURAL-02",
+    "environment": "rural",
+    "frequency_mhz": 900.0,
+    "distance_km": 15.0,
+    "eirp_dbm": 46.0,
+    "fspl_db": 115.05,
+    "total_loss_db": 118.05,
+    "rx_power_dbm": -62.05,
+    "noise_floor_dbm": -107.01,
+    "snr_db": 44.96,
+    "link_margin_db": 29.46,
+    "required_margin_db": 6.0,
+    "margin_deficit_db": 0.0,
+    "passed": true,
+    "recommendations": []
+  }
+]

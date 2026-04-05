@@ -1,0 +1,102 @@
+name: Link Budget Analysis
+
+on:
+  push:
+    branches: ["master", "main"]
+  pull_request:
+    branches: ["master", "main"]
+  workflow_dispatch:   # Allow manual trigger from GitHub UI
+
+jobs:
+  link-budget:
+    name: Run Link Budget & Generate Report
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run all scenarios (Urban, Rural, Mountainous)
+        run: |
+          python src/link_budget.py --all --output results/
+        # Exit code 2 means some scenarios failed the margin threshold;
+        # we treat that as a soft failure (report still generated).
+        # Exit code 1 means a fatal error (file not found, YAML error, etc.).
+        continue-on-error: true
+
+      - name: Run unit & integration tests
+        run: pytest tests/ -v --tb=short
+
+      - name: Verify JSON summary was created
+        run: |
+          python - <<'PYEOF'
+          import json, sys
+          with open("results/link_budget_summary.json") as f:
+              data = json.load(f)
+          required = ["scenario_name", "eirp_dbm", "fspl_db", "rx_power_dbm",
+                      "noise_floor_dbm", "snr_db", "link_margin_db", "passed",
+                      "recommendations"]
+          errors = []
+          for entry in data:
+              for field in required:
+                  if field not in entry:
+                      errors.append(f"Missing '{field}' in {entry.get('scenario_name')}")
+          if errors:
+              for e in errors:
+                  print(f"SCHEMA ERROR: {e}", file=sys.stderr)
+              sys.exit(1)
+          print(f"JSON schema OK: {len(data)} scenario(s) validated.")
+          PYEOF
+
+      - name: Print scenario summary
+        run: |
+          python - <<'PYEOF'
+          import json
+          with open("results/link_budget_summary.json") as f:
+              data = json.load(f)
+          print(f"{'Scenario':<35} {'Freq(MHz)':>10} {'Dist(km)':>9} {'Margin(dB)':>11} {'Verdict':>8}")
+          print("-" * 78)
+          for s in data:
+              print(
+                  f"{s['scenario_name']:<35} "
+                  f"{s['frequency_mhz']:>10.0f} "
+                  f"{s['distance_km']:>9.1f} "
+                  f"{s['link_margin_db']:>+11.2f} "
+                  f"{'PASS' if s['passed'] else 'FAIL':>8}"
+              )
+          PYEOF
+
+      - name: Upload HTML report as artifact
+        uses: actions/upload-artifact@v4
+        if: always()   # Upload even if some scenarios fail
+        with:
+          name: link-budget-report
+          path: results/
+          retention-days: 30
+
+      - name: Fail job if any scenario FAILS the margin threshold
+        run: |
+          python - <<'PYEOF'
+          import json, sys
+          with open("results/link_budget_summary.json") as f:
+              data = json.load(f)
+          failed = [s["scenario_name"] for s in data if not s["passed"]]
+          if failed:
+              print("The following scenarios FAILED the 6 dB margin threshold:")
+              for name in failed:
+                  print(f"  - {name}")
+              print()
+              print("See the uploaded HTML report artifact for design recommendations.")
+              sys.exit(1)
+          else:
+              print("All scenarios PASS the link margin threshold.")
+          PYEOF

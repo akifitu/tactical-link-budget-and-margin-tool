@@ -1,0 +1,50 @@
+# Tactical Link Budget Scenario: Rural
+# Environment: Open rural terrain, 15 km long-haul link between battalion
+#              TOC and forward company. Low obstruction, LOS with minimal
+#              vegetation. Primary degradation: rain fade, atmospheric ducting.
+# Frequency:   900 MHz lower-band for extended range
+# Use case:    Battalion command net, voice + low-rate data
+
+scenario_name: "Rural Long-Haul Battalion Link"
+description: >
+  15 km long-range tactical link across open agricultural terrain between a
+  battalion tactical operations centre (TOC) and a forward company position.
+  900 MHz provides excellent range performance with moderate antenna gain
+  achievable from man-portable mast systems. Link must sustain voice and
+  low-rate SITAWARE data under moderate rain (8 mm/hr).
+
+environment: rural
+case_id: "RURAL-02"
+
+# ── RF Parameters ──────────────────────────────────────────────────────────
+frequency_mhz: 900.0          # 900 MHz tactical band (L-band)
+distance_km: 15.0             # Open terrain, near-LOS
+
+# ── Transmitter ────────────────────────────────────────────────────────────
+tx_power_dbm: 37.0            # 5 W tactical radio (Harris AN/PRC-152 / Thales PR4G)
+tx_gain_dbi: 10.0             # 10 dBi collinear vertical on 9 m mast
+tx_cable_loss_db: 1.0         # 3 m LMR-400 to mast
+
+# ── Receiver ───────────────────────────────────────────────────────────────
+rx_gain_dbi: 10.0             # 10 dBi collinear, co-polarised on mast
+rx_cable_loss_db: 1.0         # 3 m LMR-400 from mast
+noise_figure_db: 6.0          # Slightly higher NF for field-deployed receiver
+noise_temp_k: 290.0
+
+# ── Channel ────────────────────────────────────────────────────────────────
+bandwidth_mhz: 1.25           # 1.25 MHz narrow channel (SINCGARS-compatible waveform)
+misc_loss_db: 2.0             # Vegetation edge diffraction, connector aging
+
+# ── Link Margin Requirements ────────────────────────────────────────────────
+required_snr_db: 10.5         # BPSK at BER 1e-6 (voice priority waveform)
+required_margin_db: 6.0       # Field operations minimum (SR-007)
+fade_margin_db: 5.0           # Rural terrain, moderate Rayleigh fading
+
+# ── Design Notes ────────────────────────────────────────────────────────────
+design_notes: >
+  900 MHz provides the best range/antenna size trade-off for this scenario.
+  Antenna height is the primary performance lever — raising mast from 9 m
+  to 15 m improves LOS clearance and reduces diffraction losses by 3-6 dB.
+  If the link is marginal, consider: (1) raising mast height, (2) using
+  a directional 13 dBi Yagi (adds 3 dBi over collinear), or (3) adding
+  an intermediate relay at the 7-8 km midpoint.

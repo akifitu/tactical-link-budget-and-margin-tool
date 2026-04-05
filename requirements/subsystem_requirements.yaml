@@ -1,0 +1,168 @@
+# Subsystem Requirements
+# Tactical Link Budget & Margin Tool
+# Version: 1.0
+# Derived from: System Requirements SRS-001
+
+metadata:
+  document_id: SSRS-001
+  project: Tactical Link Budget & Margin Tool
+  version: "1.0"
+  date: "2024-01-15"
+  author: Systems Engineering Lead
+  status: Approved
+
+subsystems:
+  - Link Budget Engine (src/link_budget.py)
+  - Margin Analyzer (src/margin_analyzer.py)
+  - Report Generator (src/report_generator.py)
+  - Scenario Loader (src/scenarios.py)
+
+subsystem_requirements:
+
+  - id: SUB-001
+    subsystem: Link Budget Engine
+    title: Frequency Range Support
+    text: >
+      The Link Budget Engine shall accept carrier frequencies between
+      30 MHz and 100,000 MHz (100 GHz) without error or numerical overflow.
+    rationale: >
+      Tactical radios span HF (30 MHz) through mmWave (60+ GHz). The engine
+      must support the full tactical frequency range without code changes.
+    parent_requirements: [SR-002]
+    verification_method: Test
+    verification_criteria: >
+      Unit tests must pass for f = 30, 400, 900, 2400, 5800, 60000 MHz.
+
+  - id: SUB-002
+    subsystem: Link Budget Engine
+    title: Distance Range Support
+    text: >
+      The Link Budget Engine shall accept link distances between 0.1 km
+      and 500 km without error or numerical instability.
+    rationale: >
+      Tactical links range from short-range dismounted (< 1 km) to
+      long-range strategic relay (hundreds of km). The engine must not
+      impose artificial distance limits.
+    parent_requirements: [SR-002]
+    verification_method: Test
+    verification_criteria: >
+      Unit tests must pass for d = 0.1, 1.0, 8.0, 15.0, 50.0, 500.0 km.
+
+  - id: SUB-003
+    subsystem: Link Budget Engine
+    title: Numerical Precision
+    text: >
+      All intermediate calculations in the Link Budget Engine shall be
+      performed in IEEE 754 double-precision floating point. Final output
+      values shall be rounded to 2 decimal places before display.
+    rationale: >
+      Double precision is sufficient to avoid accumulation errors in dB
+      arithmetic while 2 decimal place rounding avoids false precision
+      in the final results.
+    parent_requirements: [SR-001, SR-002, SR-003, SR-004, SR-005, SR-006]
+    verification_method: Analysis
+    verification_criteria: >
+      Internal computations use Python float (IEEE 754 double).
+      Output values match reference to within ±0.05 dB after rounding.
+
+  - id: SUB-004
+    subsystem: Margin Analyzer
+    title: Pass/Fail Threshold Configurability
+    text: >
+      The Margin Analyzer shall apply the pass/fail threshold defined in
+      the scenario YAML under the key `required_margin_db`. If this key
+      is absent, the default threshold of 6.0 dB shall be applied
+      per SR-007.
+    rationale: >
+      Different mission profiles may require different margin thresholds
+      (e.g., 3 dB for a non-critical data link, 10 dB for a safety-of-life
+      voice circuit). The threshold must be configurable without source
+      code changes.
+    parent_requirements: [SR-007]
+    verification_method: Test
+    verification_criteria: >
+      When required_margin_db is set to 10.0 in a scenario YAML, a link
+      with Margin = 8.0 dB must receive a FAIL verdict.
+
+  - id: SUB-005
+    subsystem: Margin Analyzer
+    title: Recommendation Generation Rules
+    text: >
+      The Margin Analyzer shall generate design recommendations according
+      to the following rule set when a link fails the margin threshold:
+      (a) If margin_deficit > 0 and <= 3 dB: recommend increasing antenna
+          gain or reducing cable losses.
+      (b) If margin_deficit > 3 and <= 10 dB: additionally recommend
+          reducing link distance or increasing transmit power.
+      (c) If margin_deficit > 10 dB: additionally recommend re-evaluating
+          the frequency band or link architecture.
+      Each recommendation shall include a specific parameter and a
+      suggested change magnitude.
+    rationale: >
+      Tiered recommendations guide the operator toward the lowest-cost
+      corrective action first (gain/loss adjustments) before recommending
+      more disruptive changes (reposition, frequency change).
+    parent_requirements: [SR-008]
+    verification_method: Inspection
+    verification_criteria: >
+      For deficit <= 3 dB: >= 2 recommendations, all from category (a).
+      For deficit 3-10 dB: >= 3 recommendations covering (a) and (b).
+      For deficit > 10 dB: >= 4 recommendations covering (a), (b), (c).
+
+  - id: SUB-006
+    subsystem: Report Generator
+    title: JSON Summary Output
+    text: >
+      The Report Generator shall produce a machine-readable JSON summary
+      file (`link_budget_summary.json`) alongside the HTML report.
+      The JSON shall include, for each scenario: case_id, description,
+      all computed metrics, pass/fail verdict, and any recommendations.
+    rationale: >
+      The JSON output enables downstream processing by other planning tools
+      and CI pipelines without parsing HTML.
+    parent_requirements: [SR-009]
+    verification_method: Test
+    verification_criteria: >
+      Generated JSON must be valid (json.loads must succeed) and must
+      contain all required fields for each scenario.
+
+  - id: SUB-007
+    subsystem: Scenario Loader
+    title: YAML Schema Validation
+    text: >
+      The Scenario Loader shall validate loaded YAML files against the
+      required parameter schema and raise a descriptive error (not a
+      traceback) if mandatory fields are missing or values are out of range.
+      Required fields: scenario_name, frequency_mhz, distance_km,
+      tx_power_dbm, tx_gain_dbi, rx_gain_dbi, bandwidth_mhz,
+      noise_figure_db, required_snr_db.
+    rationale: >
+      Operators configuring custom scenarios are not Python programmers.
+      A descriptive error message (e.g., "Missing required field:
+      frequency_mhz") is far more useful than an AttributeError traceback.
+    parent_requirements: [SR-010]
+    verification_method: Test
+    verification_criteria: >
+      Loading a YAML with a missing mandatory field must produce a
+      SystemExit with a descriptive message containing the field name.
+
+  - id: SUB-008
+    subsystem: Scenario Loader
+    title: CLI Argument Handling
+    text: >
+      The system shall accept the following CLI arguments:
+      --scenario <path>  : Load and run a single YAML scenario file
+      --all              : Run all scenarios in the configs/ directory
+      --output <path>    : Override default output directory for reports
+      --help             : Display usage information
+      Invalid arguments shall produce a descriptive error and exit code 1.
+    rationale: >
+      A consistent CLI interface reduces training burden and enables
+      scripted use in CI/CD pipelines per SN-005.
+    parent_requirements: [SR-010, SN-005]
+    verification_method: Test
+    verification_criteria: >
+      python src/link_budget.py --scenario configs/scenario_rural.yaml
+      must exit with code 0 and produce a report file.
+      python src/link_budget.py --scenario nonexistent.yaml
+      must exit with code 1.
